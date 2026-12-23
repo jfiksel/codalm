@@ -58,13 +58,7 @@ codalm_indep_test <- function(y, x, nperms = 500, accelerate = TRUE,
     } else  {
         strategy <- ifelse(is.null(strategy), 'multisession', strategy)
         ### get number of workers
-        if(is.null(ncpus)) {
-            nworkers <- availableCores() - 1
-        } else {
-            nworkers <- min(availableCores() - 1, ncpus)
-        }
-        ### make sure nworkers isnt 0
-        nworkers <- ifelse(nworkers <= 0, 1, nworkers)
+        nworkers <- get_nworkers(ncpus)
     }
     ### set plan and make sure future resets at end of function
     if(strategy == 'sequential') {

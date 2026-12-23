@@ -43,3 +43,52 @@ test_that("bootstrap CI works with multisession evaluation", {
     expect_true(mean(B_ci_U >= B_est) == 1)
     expect_true(isTRUE(all.equal(plan("list"), oplan)))
 })
+test_that("bootstrap CI handles single-core limits and rejects invalid ncpus", {
+    require(gtools)
+    require(future)
+    set.seed(123)
+    x <- rdirichlet(20, rep(1, 2))
+    y <- rdirichlet(20, rep(1, 3))
+    oplan <- plan("list")
+    old_opts <- options(
+        parallelly.availableCores.methods = "mc.cores",
+        mc.cores = 1L
+    )
+    on.exit(options(old_opts), add = TRUE)
+    ci <- codalm_ci(y, x, nboot = 2, parallel = TRUE, strategy = 'multisession')
+    expect_true(is.matrix(ci$ci_L))
+    expect_true(isTRUE(all.equal(plan("list"), oplan)))
+    expect_error(codalm_ci(y, x, nboot = 2, parallel = TRUE, ncpus = 0))
+    expect_true(isTRUE(all.equal(plan("list"), oplan)))
+})
+test_that("bootstrap CI avoids double-omitting cores when parallelly.availableCores.omit is set", {
+    require(gtools)
+    require(future)
+    set.seed(123)
+    x <- rdirichlet(20, rep(1, 2))
+    y <- rdirichlet(20, rep(1, 3))
+    oplan <- plan("list")
+    old_opts <- options(
+        parallelly.availableCores.methods = "mc.cores",
+        mc.cores = 4L,
+        parallelly.availableCores.omit = 1L
+    )
+    on.exit(options(old_opts), add = TRUE)
+    captured <- new.env(parent = emptyenv())
+    suppressMessages(trace(
+        "plan",
+        where = asNamespace("codalm"),
+        tracer = bquote({
+            dots <- list(...)
+            if (!is.null(dots[["workers"]])) {
+                assign("workers", as.integer(dots[["workers"]]), envir = .(captured))
+            }
+        }),
+        print = FALSE
+    ))
+    on.exit(suppressMessages(untrace("plan", where = asNamespace("codalm"))), add = TRUE)
+    ci <- codalm_ci(y, x, nboot = 2, parallel = TRUE, strategy = 'multisession')
+    expect_true(is.matrix(ci$ci_L))
+    expect_equal(captured$workers, 3L)
+    expect_true(isTRUE(all.equal(plan("list"), oplan)))
+})
