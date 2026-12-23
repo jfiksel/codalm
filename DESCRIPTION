@@ -24,7 +24,8 @@ biocViews:
 Imports:
     SQUAREM (>= 2020.3),
     future,
-    future.apply
+    future.apply,
+    parallelly (>= 1.45.0)
 Encoding: UTF-8
 LazyData: true
 URL: https://github.com/jfiksel/codalm

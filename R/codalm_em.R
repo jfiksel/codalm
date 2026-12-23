@@ -106,6 +106,14 @@ codalm_boot_fn <- function(y, x, indices, accelerate) {
     return(B_est)
 }
 
+get_nworkers <- function(ncpus = NULL) {
+    if(is.null(ncpus)) {
+        parallelly::availableCores(omit = 1)
+    } else {
+        parallelly::availableCores(omit = 1, max = ncpus)
+    }
+}
+
 #' @title Bootstrap Confidence Intervals Linear Regression for Compositional Outcomes and Predictors
 #'
 #' @description Implements percentile based bootstrapping to estimate the confidence intervals
@@ -158,13 +166,7 @@ codalm_ci <- function(y, x, accelerate = TRUE, nboot = 500, conf = .95,
     } else  {
         strategy <- ifelse(is.null(strategy), 'multisession', strategy)
         ### get number of workers
-        if(is.null(ncpus)) {
-            nworkers <- availableCores() - 1
-        } else {
-            nworkers <- min(availableCores() - 1, ncpus)
-        }
-        ### make sure nworkers isnt 0
-        nworkers <- ifelse(nworkers <= 0, 1, nworkers)
+        nworkers <- get_nworkers(ncpus)
     }
     ### set plan and make sure future resets at end of function
     if(strategy == 'sequential') {
